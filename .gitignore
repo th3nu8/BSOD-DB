@@ -1,0 +1,6 @@
+node_modules/
+users.json
+directory.json
+docs/
+image/
+.env

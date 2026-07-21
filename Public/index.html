@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>B-SOD DB</title>
+    <link rel="icon" type="image/png" href="assets/favicon.png">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* Backward compatibility: any table already saved in an older document
+           can still be resized natively. Images now use a custom drag handle
+           instead (see .resizable-image-wrapper), so they're not included here. */
+        #editor table {
+            resize: both;
+            overflow: auto;
+            display: block;
+            border-collapse: collapse;
+        }
+    </style>
+</head>
+<body>
+    <div id="dashboard-view">
+        <div id="admin-directory-panel" style="display: none;">
+            <h2>Master Directory</h2>
+            <table class="admin-table">
+                <thead><tr><th>ID</th><th>Name</th><th>Type</th><th>Manage</th></tr></thead>
+                <tbody id="admin-directory-body"></tbody>
+            </table>
+        </div>
+        <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 4px;">
+            <img src="assets/logo.png" alt="B-SOD" style="height: 64px; width: auto;">
+            <div>
+                <h1 style="margin: 0;">B-SOD DB</h1>
+                <div style="color: #666; font-size: 11px; letter-spacing: 1px; text-transform: uppercase;">Blackstar Special Operations Division</div>
+            </div>
+        </div>
+        <div style="display: flex; gap: 10px;">
+            <button class="dash-btn" onclick="createNewDocument('text')">+ New Text Doc</button>
+            <button class="dash-btn" onclick="createNewDocument('sheet')">+ New Sheet</button>
+            <button class="dash-btn" onclick="createNewDocument('diagram')">+ New Diagram</button>
+        </div>
+        <div class="divider">OR</div>
+        <div class="join-box">
+            <input type="text" id="join-id-input" class="join-input" placeholder="Enter Document ID..." />
+            <button class="dash-btn" style="margin: 0; width: auto; padding: 10px 20px;" onclick="joinExistingDocument()">Open Doc</button>
+        </div>
+        <div class="doc-list-container">
+            <h3 style="margin-top:0; color:#888; font-size:12px; text-transform:uppercase;">Files</h3>
+            <div id="document-render-target">Loading nodes...</div>
+        </div>
+        <div class="auth-container" id="auth-panel">
+            <div class="auth-input-group">
+                <input type="text" id="auth-user" class="auth-input" placeholder="Username">
+                <input type="password" id="auth-pass" class="auth-input" placeholder="Password">
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <button class="dash-btn" style="margin:0; font-size:12px; padding:6px 12px; width: auto;" onclick="handleAuth('signin')">Sign In</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="editor-view">
+        <header>
+            <div>
+                <strong>Doc ID:</strong> <span id="id-display-container"></span>
+                <span id="user-status-badge" class="role-indicator" style="margin-left: 10px;">Read-Only</span>
+                <br/>
+                <span style="color:#555; font-size:12px; margin-top: 4px; display: inline-block;">Link: <span class="doc-link" onclick="copyUrlToClipboard()" id="url-text"></span></span>
+            </div>
+            <div style="text-align: right;">
+                <div id="status" style="color: #666; font-weight: bold; font-size: 12px;">Connecting System...</div>
+                <div id="save-indicator" class="sync-saved">Ready</div>
+                <button class="dash-btn" style="margin-top:5px; padding:4px 8px; font-size:11px; width:auto;" onclick="exitToDashboard()">Home</button>
+            </div>
+        </header>
+
+        <div class="toolbar" id="text-toolbar">
+            <button id="btn-text-bold" onclick="applyTextFormat('bold')"><b>B</b></button>
+            <button id="btn-text-italic" onclick="applyTextFormat('italic')"><i>I</i></button>
+            <button id="btn-text-underline" onclick="applyTextFormat('underline')"><u>U</u></button>
+            <button id="btn-text-strike" onclick="applyTextFormat('strikeThrough')"><del>S</del></button>
+            <span class="pipe-divider">|</span>
+            <select id="text-font-size" onchange="applyTextFormat('fontSize', this.value);">
+                <option value="2">Small</option>
+                <option value="4" selected>Normal</option>
+                <option value="6">Large</option>
+                <option value="7">Huge</option>
+            </select>
+            <select id="text-fore-color" onchange="applyTextFormat('foreColor', this.value);">
+                <option value="#cccccc" selected>Light Gray</option>
+                <option value="#ffffff">White</option>
+                <option value="#ff3333">Red</option>
+                <option value="#666666">Dark Gray</option>
+            </select>
+            <span class="pipe-divider">|</span>
+            <button id="btn-text-left" onclick="applyTextFormat('justifyLeft')">Left</button>
+            <button id="btn-text-center" onclick="applyTextFormat('justifyCenter')">Center</button>
+            <button id="btn-text-right" onclick="applyTextFormat('justifyRight')">Right</button>
+            <span class="pipe-divider">|</span>
+
+            <!-- Image insertion (tables feature removed) -->
+            <input type="file" id="img-upload" style="display:none" accept="image/*" onchange="uploadAndInsertImage(this)" />
+            <button onclick="document.getElementById('img-upload').click()">Image</button>
+            <button onclick="insertLink()">Link</button>
+        </div>
+
+        <div class="toolbar" id="sheet-toolbar" style="display: none;">
+            <button id="btn-sheet-bold" onclick="toggleSheetFormat('bold')"><b>B</b></button>
+            <button id="btn-sheet-italic" onclick="toggleSheetFormat('italic')"><i>I</i></button>
+            <button id="btn-sheet-underline" onclick="toggleSheetFormat('underline')"><u>U</u></button>
+            <button id="btn-sheet-strike" onclick="toggleSheetFormat('strike')"><del>S</del></button>
+            <span class="pipe-divider">|</span>
+            <select id="sheet-font-size" onchange="applySheetStyleProperty('fontSize', this.value)">
+                <option value="12px">Small</option>
+                <option value="15px" selected>Normal</option>
+                <option value="20px">Large</option>
+                <option value="26px">Huge</option>
+            </select>
+            <select id="sheet-fore-color" onchange="applySheetStyleProperty('color', this.value)">
+                <option value="#cccccc" selected>Light Gray</option>
+                <option value="#ffffff">Pure White</option>
+                <option value="#ff3333">Accent Red</option>
+                <option value="#666666">Dark Gray</option>
+            </select>
+            <span class="pipe-divider">|</span>
+            <button id="btn-sheet-left" onclick="applySheetStyleProperty('textAlign', 'left')">Left</button>
+            <button id="btn-sheet-center" onclick="applySheetStyleProperty('textAlign', 'center')">Center</button>
+            <button id="btn-sheet-right" onclick="applySheetStyleProperty('textAlign', 'right')">Right</button>
+            <span class="pipe-divider">|</span>
+            <button onclick="mergeCells()" style="color: #ffffff; border-color: #444;">Merge Range</button>
+            <button onclick="unmergeCells()">Unmerge</button>
+            <span class="pipe-divider">|</span>
+            <button onclick="applyBorder('top')">Border T</button>
+            <button onclick="applyBorder('bottom')">Border B</button>
+            <button onclick="applyBorder('left')">Border L</button>
+            <button onclick="applyBorder('right')">Border R</button>
+            <button onclick="clearBorders()" style="color: #888888;">Clear Borders</button>
+            <span class="pipe-divider">|</span>
+            <button onclick="addSheetRow()">+ Row</button>
+            <button onclick="addSheetColumn()">+ Column</button>
+            <span class="pipe-divider">|</span>
+            <button onclick="applySheetLink()">Link</button>
+        </div>
+
+        <div class="toolbar" id="diagram-toolbar" style="display: none;">
+            <button id="btn-diagram-select" class="active-toggle" onclick="setDiagramMode('select')">Select</button>
+            <button id="btn-diagram-rect" onclick="setDiagramMode('rect')">Rectangle</button>
+            <button id="btn-diagram-ellipse" onclick="setDiagramMode('ellipse')">Ellipse</button>
+            <button id="btn-diagram-diamond" onclick="setDiagramMode('diamond')">Diamond</button>
+            <span class="pipe-divider">|</span>
+            <button id="btn-diagram-connector" onclick="setDiagramMode('connector')">Connector</button>
+            <span class="pipe-divider">|</span>
+            <input type="file" id="diagram-img-upload" style="display:none" accept="image/*" onchange="uploadDiagramImage(this)" />
+            <button id="btn-diagram-image" onclick="document.getElementById('diagram-img-upload').click()">Image</button>
+            <span class="pipe-divider">|</span>
+            <button onclick="deleteDiagramSelection()" style="color: #ff6666;">Delete</button>
+            <span class="pipe-divider">|</span>
+            <span style="color:#555; font-size:11px;">Click a shape tool, then click the canvas. Select a shape and press Enter (or double-click) to edit its label. Connector: click two shapes to link them, drag the yellow dot on a line to bend it.</span>
+        </div>
+
+        <div id="editor" contenteditable="false" spellcheck="false"></div>
+        <div id="sheet-container"></div>
+        <div id="diagram-container" style="display: none; overflow: auto; max-height: 75vh; border: 1px solid #2a2a2a;"></div>
+    </div>
+    <script type="module" src="js/main.js"></script>
+</body>
+</html>
