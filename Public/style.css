@@ -397,14 +397,17 @@ select:focus, input[type="text"]:focus, input[type="password"]:focus {
 #editor {
     flex: 1;
     overflow: auto;
-    padding: 28px 40px;
-    background: var(--void);
+    padding: 40px 48px;
+    background: var(--panel);
     color: var(--text);
     max-width: 900px;
-    margin: 0 auto;
-    width: 100%;
+    margin: 28px auto;
+    width: calc(100% - 40px);
     font-size: 15px;
     line-height: 1.7;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
 }
 
 #editor:focus {
