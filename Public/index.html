@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=2">
     <style>
         /* Backward compatibility: any table already saved in an older document
            can still be resized natively. Images now use a custom drag handle
@@ -28,6 +28,23 @@
                 <thead><tr><th>ID</th><th>Name</th><th>Type</th><th>Manage</th></tr></thead>
                 <tbody id="admin-directory-body"></tbody>
             </table>
+        </div>
+        <div id="owner-panel" style="display: none;">
+            <h2>User Management</h2>
+            <table class="admin-table">
+                <thead><tr><th>Username</th><th>Role</th></tr></thead>
+                <tbody id="owner-user-body"></tbody>
+            </table>
+            <div class="auth-input-group" style="margin-top: 14px;">
+                <input type="text" id="owner-new-username" class="auth-input" placeholder="New username">
+                <input type="password" id="owner-new-password" class="auth-input" placeholder="Password">
+                <select id="owner-new-role">
+                    <option value="editor">editor</option>
+                    <option value="admin">admin</option>
+                    <option value="owner">owner</option>
+                </select>
+                <button class="dash-btn" style="width: auto; padding: 8px 16px;" onclick="createUser()">Add User</button>
+            </div>
         </div>
         <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 4px;">
             <img src="assets/logo.png" alt="B-SOD" style="height: 64px; width: auto;">
@@ -164,6 +181,6 @@
         <div id="sheet-container"></div>
         <div id="diagram-container" style="display: none; overflow: auto; max-height: 75vh; border: 1px solid #2a2a2a;"></div>
     </div>
-    <script type="module" src="js/main.js"></script>
+    <script type="module" src="js/main.js?v=2"></script>
 </body>
 </html>

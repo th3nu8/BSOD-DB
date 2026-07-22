@@ -16,6 +16,7 @@ import {
     handleDiagramKeydownIntercept, uploadDiagramImage
 } from './diagramEditor.js';
 import { launchEditor, performLiveRename } from './socket.js';
+import { evaluateOwnerPanelVisibility, createUser } from './ownerPanel.js';
 
 function exitToDashboard() {
     window.location.href = window.location.pathname;
@@ -52,6 +53,7 @@ Object.assign(window, {
     deleteDiagramSelection,
     uploadDiagramImage,
     performLiveRename,
+    createUser,
     exitToDashboard,
     copyUrlToClipboard
 });
@@ -62,6 +64,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const idParam = urlParams.get('id');
     renderAuthPanel();
     evaluateAdminDashboardVisibility();
+    evaluateOwnerPanelVisibility();
     if (idParam) { launchEditor(idParam); }
     window.addEventListener('keydown', handleGlobalKeydownIntercept);
     window.addEventListener('keydown', handleDiagramKeydownIntercept);

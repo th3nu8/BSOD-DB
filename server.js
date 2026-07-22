@@ -134,16 +134,30 @@ function readUserRegistry() {
     }
 }
 
+const VALID_ROLES = ['guest', 'editor', 'admin', 'owner'];
+
+// owner sits above admin: same full document authority, plus the ability to
+// manage user accounts (create users, change roles) via the website instead
+// of hand-editing users.json.
+function hasAdminAuthority(role) {
+    return role === 'admin' || role === 'owner';
+}
+
+function canCreateDocs(role) {
+    return role === 'editor' || hasAdminAuthority(role);
+}
+
 // Authoritative check: looks the user's role up in the registry itself
 // (rather than trusting whatever role a client claims) and, for the
-// 'editor' role, requires the document's stored owner to match. Admins can
-// edit everything; anyone else (including logged-out guests) is read-only.
+// 'editor' role, requires the document's stored owner to match. Admins and
+// owners can edit everything; anyone else (including logged-out guests) is
+// read-only.
 function computeCanEdit(username, docId) {
     if (!username) return false;
     const registry = readUserRegistry();
     const user = registry[username];
     if (!user) return false;
-    if (user.role === 'admin') return true;
+    if (hasAdminAuthority(user.role)) return true;
     if (user.role === 'editor') {
         const doc = globalDirectory[docId];
         return !!doc && doc.owner === username;
@@ -220,8 +234,8 @@ app.post('/api/upload', upload.single('image'), (req, res) => {
 app.post('/api/directory/create', (req, res) => {
     const { id, type } = req.body;
     if (!id) return res.status(400).json({ error: "Missing id" });
-    if (!req.session || (req.session.role !== 'admin' && req.session.role !== 'editor')) {
-        return res.status(403).json({ error: "Unauthorized -- editor or admin access required to create documents" });
+    if (!req.session || !canCreateDocs(req.session.role)) {
+        return res.status(403).json({ error: "Unauthorized -- editor, admin, or owner access required to create documents" });
     }
     const username = req.session.username;
     const docType = type === 'sheet' ? 'sheet' : type === 'diagram' ? 'diagram' : 'text';
@@ -237,7 +251,7 @@ app.post('/api/directory/create', (req, res) => {
 
 app.post('/api/directory/rename', (req, res) => {
     const { id, newName } = req.body;
-    if (!req.session || req.session.role !== 'admin') return res.status(403).json({ error: "Unauthorized" });
+    if (!req.session || !hasAdminAuthority(req.session.role)) return res.status(403).json({ error: "Unauthorized" });
     if (!globalDirectory[id]) return res.status(404).json({ error: "Document not found" });
     globalDirectory[id].name = newName;
     persistDirectoryMetadata();
@@ -247,7 +261,7 @@ app.post('/api/directory/rename', (req, res) => {
 
 app.post('/api/directory/purge', (req, res) => {
     const { id } = req.body;
-    if (!req.session || req.session.role !== 'admin') return res.status(403).json({ error: "Unauthorized" });
+    if (!req.session || !hasAdminAuthority(req.session.role)) return res.status(403).json({ error: "Unauthorized" });
     delete globalDirectory[id];
     delete documentStorage[id];
     [contentFilePath(id), path.join(DOCS_DIR, `${id}.html`)].forEach(filePath => {
@@ -255,6 +269,47 @@ app.post('/api/directory/purge', (req, res) => {
     });
     persistDirectoryMetadata();
     broadcastDirectoryUpdate();
+    res.json({ success: true });
+});
+
+// --- User management (owner only) ---
+// Lets an owner create accounts and change roles from the website instead of
+// hand-editing users.json on the server.
+
+app.get('/api/users', (req, res) => {
+    if (!req.session || req.session.role !== 'owner') return res.status(403).json({ error: "Unauthorized" });
+    const registry = readUserRegistry();
+    const sanitized = {};
+    Object.keys(registry).forEach(username => { sanitized[username] = { role: registry[username].role }; }); // never send passwords to the client
+    res.json(sanitized);
+});
+
+app.post('/api/users/create', (req, res) => {
+    if (!req.session || req.session.role !== 'owner') return res.status(403).json({ error: "Unauthorized" });
+    const { username, password, role } = req.body;
+    if (!username || !password || !role) return res.status(400).json({ error: "Missing username, password, or role" });
+    if (!VALID_ROLES.includes(role)) return res.status(400).json({ error: "Invalid role" });
+    const registry = readUserRegistry();
+    if (registry[username]) return res.status(409).json({ error: "That username already exists" });
+    registry[username] = { password, role };
+    fs.writeFileSync(USERS_FILE, JSON.stringify(registry, null, 4));
+    res.json({ success: true });
+});
+
+app.post('/api/users/role', (req, res) => {
+    if (!req.session || req.session.role !== 'owner') return res.status(403).json({ error: "Unauthorized" });
+    const { username, role } = req.body;
+    if (!VALID_ROLES.includes(role)) return res.status(400).json({ error: "Invalid role" });
+    if (username === req.session.username) {
+        // Prevents an owner from accidentally demoting/locking themselves out
+        // via this endpoint -- that still has to be a deliberate edit to
+        // users.json directly.
+        return res.status(400).json({ error: "You can't change your own role from here" });
+    }
+    const registry = readUserRegistry();
+    if (!registry[username]) return res.status(404).json({ error: "User not found" });
+    registry[username].role = role;
+    fs.writeFileSync(USERS_FILE, JSON.stringify(registry, null, 4));
     res.json({ success: true });
 });
 
