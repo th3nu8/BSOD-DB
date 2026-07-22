@@ -1,0 +1,511 @@
+/* =========================================================================
+   B-SOD DB -- Blackstar Special Operations Division
+   Theme: red / black, single monospace system (IBM Plex Mono) throughout.
+   The whole interface is meant to read like a real terminal/database
+   console rather than a general dark-mode app with a code-font accent.
+   ========================================================================= */
+
+:root {
+    /* Surfaces -- darkest to most elevated */
+    --void: #08090a;
+    --panel: #111111;
+    --panel-elevated: #181818;
+    --surface: #1c1c1c;
+    --surface-hover: #232323;
+
+    /* Borders */
+    --border: #2a2a2a;
+    --border-strong: #3d3d3d;
+
+    /* Text */
+    --text: #d9d6cc;
+    --text-dim: #8a8a8a;
+    --text-faint: #55554f;
+
+    /* Brand red, pulled from the B-SOD seal: deep maroon ring down to a
+       near-black core, plus the brighter operational red already used
+       throughout the app's own inline styles (selection highlights,
+       delete actions) -- kept consistent rather than introducing a
+       second, competing red. */
+    --red-deep: #2b0808;
+    --red-core: #6e1414;
+    --red-bright: #ff3333;
+    --red-glow: rgba(255, 51, 51, 0.35);
+    --danger: #ff6666;
+
+    --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+    --radius: 3px;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+}
+
+body {
+    background:
+        radial-gradient(ellipse 900px 500px at 50% -10%, rgba(110, 20, 20, 0.18), transparent 60%),
+        var(--void);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: #ffffff;
+    margin: 0 0 8px 0;
+}
+
+h1 { font-size: 26px; }
+h2 { font-size: 18px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-dim); }
+h3 { font-size: 13px; }
+
+a { color: var(--red-bright); }
+
+::selection {
+    background: var(--red-core);
+    color: #ffffff;
+}
+
+/* Visible keyboard focus everywhere, not just default browser outlines */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+[contenteditable]:focus-visible,
+[tabindex]:focus-visible {
+    outline: 2px solid var(--red-bright);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+}
+
+/* =========================================================================
+   Buttons & inputs (shared primitives)
+   ========================================================================= */
+
+button {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    padding: 7px 12px;
+    cursor: pointer;
+    transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+button:hover {
+    background: var(--surface-hover);
+    border-color: var(--red-core);
+    color: #ffffff;
+}
+
+button:active {
+    background: var(--red-deep);
+}
+
+select, input[type="text"], input[type="password"], input[type="file"] {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    padding: 6px 8px;
+}
+
+select:hover, input[type="text"]:hover, input[type="password"]:hover {
+    border-color: var(--border-strong);
+}
+
+select:focus, input[type="text"]:focus, input[type="password"]:focus {
+    border-color: var(--red-bright);
+    box-shadow: 0 0 0 3px var(--red-glow);
+}
+
+/* Toolbar buttons currently "on" (bold/italic/selected tool/etc.) */
+.active-toggle {
+    background: var(--red-core) !important;
+    border-color: var(--red-bright) !important;
+    color: #ffffff !important;
+    box-shadow: 0 0 8px var(--red-glow);
+}
+
+/* =========================================================================
+   Dashboard view
+   ========================================================================= */
+
+#dashboard-view {
+    max-width: 640px;
+    margin: 60px auto;
+    padding: 32px 36px 40px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    position: relative;
+    overflow: hidden;
+}
+
+/* Faint compass-star watermark, echoing the seal without repeating the logo outright */
+#dashboard-view::before {
+    content: "";
+    position: absolute;
+    top: -80px;
+    right: -80px;
+    width: 300px;
+    height: 300px;
+    background: radial-gradient(circle, rgba(255, 51, 51, 0.06), transparent 70%);
+    pointer-events: none;
+}
+
+.divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 18px 0;
+    color: var(--text-faint);
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+}
+
+.divider::before, .divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+}
+
+.join-box {
+    display: flex;
+    gap: 10px;
+}
+
+.join-input {
+    flex: 1;
+}
+
+.doc-list-container {
+    margin-top: 28px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+}
+
+#document-render-target {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.doc-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--panel-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+}
+
+.doc-item:hover {
+    border-color: var(--border-strong);
+}
+
+.dash-btn {
+    width: 100%;
+    padding: 11px 14px;
+    background: var(--red-deep);
+    border: 1px solid var(--red-core);
+    color: #ffffff;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+}
+
+.dash-btn:hover {
+    background: var(--red-core);
+    border-color: var(--red-bright);
+}
+
+/* Admin master directory */
+#admin-directory-panel {
+    margin-bottom: 28px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+}
+
+.admin-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    margin-top: 10px;
+}
+
+.admin-table th {
+    text-align: left;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 10px;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--border-strong);
+}
+
+.admin-table td {
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+}
+
+.admin-table input[type="text"] {
+    width: 100%;
+    padding: 4px 6px;
+}
+
+.del-btn {
+    background: var(--red-deep);
+    border: 1px solid var(--danger);
+    color: var(--danger);
+    padding: 4px 10px;
+    font-size: 11px;
+}
+
+.del-btn:hover {
+    background: var(--danger);
+    color: #1a0000;
+}
+
+/* Auth panel */
+.auth-container {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+}
+
+.auth-input-group {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.auth-input {
+    flex: 1;
+}
+
+/* =========================================================================
+   Editor view
+   ========================================================================= */
+
+#editor-view {
+    display: none; /* JS flips this to flex on load */
+    flex-direction: column;
+    height: 100vh;
+}
+
+#editor-view header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 14px 20px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+}
+
+#id-display-container {
+    font-weight: 600;
+}
+
+.id-edit-input {
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    color: #ffffff;
+    padding: 3px 6px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.role-indicator {
+    display: inline-block;
+    background: var(--red-deep);
+    border: 1px solid var(--red-core);
+    color: var(--text);
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 999px;
+}
+
+.doc-link {
+    color: var(--red-bright);
+    cursor: pointer;
+    text-decoration: underline dotted;
+}
+
+.sync-saved {
+    color: var(--text-dim);
+    font-size: 11px;
+}
+
+/* =========================================================================
+   Toolbars
+   ========================================================================= */
+
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    background: var(--panel-elevated);
+    border-bottom: 1px solid var(--border);
+}
+
+.toolbar button {
+    padding: 6px 10px;
+    min-width: 30px;
+}
+
+.toolbar select {
+    padding: 5px 6px;
+}
+
+.pipe-divider {
+    color: var(--border-strong);
+    padding: 0 2px;
+    user-select: none;
+}
+
+/* =========================================================================
+   Text editor
+   ========================================================================= */
+
+#editor {
+    flex: 1;
+    overflow: auto;
+    padding: 28px 40px;
+    background: var(--void);
+    color: var(--text);
+    max-width: 900px;
+    margin: 0 auto;
+    width: 100%;
+    font-size: 15px;
+    line-height: 1.7;
+}
+
+#editor:focus {
+    outline: none;
+}
+
+#editor a { color: var(--red-bright); }
+
+.resizable-image-wrapper {
+    outline: 1px solid transparent;
+}
+
+.resizable-image-wrapper:hover {
+    outline: 1px solid var(--border-strong);
+}
+
+.image-resize-handle {
+    background: var(--red-bright) !important;
+}
+
+/* =========================================================================
+   Sheet editor
+   ========================================================================= */
+
+#sheet-container {
+    flex: 1;
+    overflow: auto;
+    padding: 16px;
+    background: var(--void);
+}
+
+.matrix-table {
+    border-collapse: collapse;
+    background: var(--panel);
+}
+
+.matrix-table th {
+    background: var(--panel-elevated);
+    color: var(--text-dim);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    border: 1px solid var(--border);
+    padding: 4px 2px;
+    min-width: 90px;
+}
+
+.matrix-table td {
+    border: 1px solid var(--border);
+    padding: 3px 6px;
+    min-width: 90px;
+    height: 22px;
+}
+
+.matrix-table td[contenteditable="true"]:focus {
+    outline: 2px solid var(--red-bright);
+    outline-offset: -2px;
+}
+
+.matrix-table .row-header {
+    user-select: none;
+}
+
+.selected-cell {
+    background: rgba(255, 51, 51, 0.14) !important;
+    outline: 1px solid var(--red-core);
+    outline-offset: -1px;
+}
+
+/* =========================================================================
+   Diagram editor
+   ========================================================================= */
+
+#diagram-container {
+    flex: 1;
+}
+
+/* =========================================================================
+   Responsive
+   ========================================================================= */
+
+@media (max-width: 720px) {
+    #dashboard-view {
+        margin: 20px 14px;
+        padding: 22px 20px 28px;
+    }
+
+    .join-box, .auth-input-group {
+        flex-direction: column;
+    }
+
+    #editor-view header {
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    #editor {
+        padding: 20px;
+    }
+
+    .toolbar {
+        gap: 4px;
+    }
+}
