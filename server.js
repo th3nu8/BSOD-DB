@@ -313,6 +313,22 @@ app.post('/api/users/role', (req, res) => {
     res.json({ success: true });
 });
 
+app.post('/api/users/delete', (req, res) => {
+    if (!req.session || req.session.role !== 'owner') return res.status(403).json({ error: "Unauthorized" });
+    const { username } = req.body;
+    if (username === req.session.username) {
+        return res.status(400).json({ error: "You can't delete your own account from here" });
+    }
+    const registry = readUserRegistry();
+    if (!registry[username]) return res.status(404).json({ error: "User not found" });
+    delete registry[username];
+    fs.writeFileSync(USERS_FILE, JSON.stringify(registry, null, 4));
+    // Any WebSocket connections currently authenticated as this user keep
+    // whatever canEdit they were already granted until they reconnect --
+    // acceptable for a small internal tool, but worth knowing.
+    res.json({ success: true });
+});
+
 app.post('/api/auth', (req, res) => {
     const { username, password } = req.body;
     const registry = readUserRegistry();

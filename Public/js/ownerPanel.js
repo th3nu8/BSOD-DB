@@ -26,8 +26,10 @@ function renderUserList(users) {
         tr.innerHTML = `
             <td style="color:#fff;">${username}${isSelf ? ' <span style="color:var(--text-faint); font-size:11px;">(you)</span>' : ''}</td>
             <td></td>
+            <td></td>
         `;
         const roleCell = tr.children[1];
+        const actionCell = tr.children[2];
         if (isSelf) {
             roleCell.innerHTML = `<span style="color:var(--text-dim);">${role}</span>`;
         } else {
@@ -41,8 +43,29 @@ function renderUserList(users) {
             });
             select.addEventListener('change', () => updateUserRole(username, select.value));
             roleCell.appendChild(select);
+
+            const delBtn = document.createElement('button');
+            delBtn.className = 'del-btn';
+            delBtn.textContent = 'Delete';
+            delBtn.addEventListener('click', () => deleteUser(username));
+            actionCell.appendChild(delBtn);
         }
         tbody.appendChild(tr);
+    });
+}
+
+function deleteUser(username) {
+    if (!confirm(`Permanently delete the account "${username}"? This can't be undone.`)) return;
+    fetch('/api/users/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        body: JSON.stringify({ username })
+    }).then(async (res) => {
+        if (!res.ok) {
+            const data = await res.json().catch(() => ({}));
+            alert(data.error || "Couldn't delete that account.");
+        }
+        fetchUserList();
     });
 }
 
