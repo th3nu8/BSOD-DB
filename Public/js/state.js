@@ -39,6 +39,13 @@ export function authHeaders() {
     return state.sessionToken ? { 'X-Session-Token': state.sessionToken } : {};
 }
 
+// Mirrors the server's hasAdminAuthority() -- owner has every admin UI
+// privilege plus user management. Client-side this only controls what's
+// *shown*; the server independently re-checks this on every actual request.
+export function hasAdminAuthority(role) {
+    return role === 'admin' || role === 'owner';
+}
+
 // Cached DOM references used across modules.
 export const dom = {
     editor: document.getElementById('editor'),

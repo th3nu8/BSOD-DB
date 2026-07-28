@@ -1,4 +1,4 @@
-import { state, dom } from './state.js';
+import { state, dom, hasAdminAuthority } from './state.js';
 import { renderDirectoryListing, syncAdminDirectoryView, adminGlobalRename } from './directory.js';
 import { saveActiveTextState } from './textEditor.js';
 import { buildMatrixGrid, renderMatrixState, saveActiveSheetStateToServer } from './sheetEditor.js';
@@ -11,11 +11,11 @@ let reconnectTimeoutId = null;
 export function renderIdDisplay() {
     const container = document.getElementById('id-display-container');
     const title = state.globalDatabaseDirectory[state.documentId]?.name || state.documentId;
-    container.innerHTML = (state.currentRole === 'admin') ? `<input type="text" class="id-edit-input" value="${title}" onchange="performLiveRename(this.value)" />` : `<span style="color:#ffffff;">${title}</span>`;
+    container.innerHTML = hasAdminAuthority(state.currentRole) ? `<input type="text" class="id-edit-input" value="${title}" onchange="performLiveRename(this.value)" />` : `<span style="color:#ffffff;">${title}</span>`;
 }
 
 export function performLiveRename(newName) {
-    if (state.currentRole === 'admin' && newName.trim()) adminGlobalRename(state.documentId, newName);
+    if (hasAdminAuthority(state.currentRole) && newName.trim()) adminGlobalRename(state.documentId, newName);
 }
 
 export function launchEditor(id) {
@@ -75,7 +75,7 @@ function connectSocket() {
         if (packet.type === 'DIRECTORY_STATE_UPDATE') {
             state.globalDatabaseDirectory = packet.payload;
             renderDirectoryListing();
-            if (state.currentRole === 'admin') syncAdminDirectoryView();
+            if (hasAdminAuthority(state.currentRole)) syncAdminDirectoryView();
         }
         if (packet.type === 'SESSION_INITIALIZED') {
             state.canEdit = !!packet.canEdit;

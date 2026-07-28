@@ -1,10 +1,10 @@
-import { state, authHeaders } from './state.js';
+import { state, authHeaders, hasAdminAuthority } from './state.js';
 
 export function fetchSystemDirectory() {
     fetch('/api/directory').then(res => res.json()).then(dir => {
         state.globalDatabaseDirectory = dir;
         renderDirectoryListing();
-        if (state.currentRole === 'admin') syncAdminDirectoryView();
+        if (hasAdminAuthority(state.currentRole)) syncAdminDirectoryView();
     }).catch(err => console.error("Error linking system network directory mapping:", err));
 }
 
@@ -26,7 +26,7 @@ export function renderDirectoryListing() {
 
 export function evaluateAdminDashboardVisibility() {
     const adminPanel = document.getElementById('admin-directory-panel');
-    adminPanel.style.display = (state.currentRole === 'admin') ? 'block' : 'none';
+    adminPanel.style.display = hasAdminAuthority(state.currentRole) ? 'block' : 'none';
 }
 
 export function syncAdminDirectoryView() {
