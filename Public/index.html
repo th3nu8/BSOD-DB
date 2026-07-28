@@ -155,8 +155,13 @@
             <button onclick="applyBorder('right')">Border R</button>
             <button onclick="clearBorders()" style="color: #888888;">Clear Borders</button>
             <span class="pipe-divider">|</span>
-            <button onclick="addSheetRow()">+ Row</button>
-            <button onclick="addSheetColumn()">+ Column</button>
+            <button onclick="insertSheetRow('above')" title="Insert a row above the selected cell">Row ▲</button>
+            <button onclick="insertSheetRow('below')" title="Insert a row below the selected cell">Row ▼</button>
+            <button onclick="deleteSheetRow()" title="Delete the selected cell's row" style="color: #ff6666;">Del Row</button>
+            <span class="pipe-divider">|</span>
+            <button onclick="insertSheetColumn('left')" title="Insert a column left of the selected cell">Col ◀</button>
+            <button onclick="insertSheetColumn('right')" title="Insert a column right of the selected cell">Col ▶</button>
+            <button onclick="deleteSheetColumn()" title="Delete the selected cell's column" style="color: #ff6666;">Del Col</button>
             <span class="pipe-divider">|</span>
             <button onclick="applySheetLink()">Link</button>
         </div>

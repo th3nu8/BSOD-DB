@@ -9,7 +9,7 @@ import { uploadAndInsertImage, applyTextFormat, updateTextToolbarUI, initImageRe
 import {
     toggleSheetFormat, applySheetStyleProperty, mergeCells, unmergeCells,
     applyBorder, clearBorders, handleGlobalKeydownIntercept,
-    addSheetRow, addSheetColumn, applySheetLink
+    insertSheetRow, deleteSheetRow, insertSheetColumn, deleteSheetColumn, applySheetLink
 } from './sheetEditor.js';
 import {
     setDiagramMode, deleteDiagramSelection, initDiagramDragHandlers,
@@ -46,8 +46,10 @@ Object.assign(window, {
     unmergeCells,
     applyBorder,
     clearBorders,
-    addSheetRow,
-    addSheetColumn,
+    insertSheetRow,
+    deleteSheetRow,
+    insertSheetColumn,
+    deleteSheetColumn,
     applySheetLink,
     setDiagramMode,
     deleteDiagramSelection,

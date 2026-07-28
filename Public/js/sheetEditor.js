@@ -190,58 +190,119 @@ export function setupGridInteractions(writable) {
 // Adds a new row at the bottom of the grid. Appended directly to the existing
 // DOM (rather than a full buildMatrixGrid rebuild) so the delegated listeners
 // above -- and any widths/heights already set on other rows/cols -- aren't disturbed.
-export function addSheetRow() {
-    if (!state.canEdit) return;
-    pushSheetUndoSnapshot();
-    const meta = ensureMeta();
-    const newRowIndex = state.sheetRows;
-    const cols = state.sheetCols;
-    const writable = !!state.canEdit;
-    const table = dom.sheetContainer.querySelector('.matrix-table');
-    if (!table) return;
-    const tbody = table.querySelector('tbody');
-
-    const tr = document.createElement('tr');
-    let rowHtml = `<td class="row-header" data-row-idx="${newRowIndex}" style="background:#121212; text-align:center; color:#555555; position:relative;">${newRowIndex + 1}<span data-row-resize="${newRowIndex}" style="position:absolute; left:0; bottom:-3px; width:100%; height:6px; cursor:row-resize; z-index:2;"></span></td>`;
-    for (let c = 0; c < cols; c++) rowHtml += `<td id="cell-${newRowIndex}-${c}" contenteditable="${writable}" data-row="${newRowIndex}" data-col="${c}"></td>`;
-    tr.innerHTML = rowHtml;
-    tbody.appendChild(tr);
-
-    state.sheetRows++;
-    meta.rows = state.sheetRows;
-    saveActiveSheetStateToServer();
-    renderMatrixState();
+function referenceRow() {
+    return state.activeCellCoords.row !== null ? state.activeCellCoords.row : state.sheetRows - 1;
 }
 
-// Adds a new column at the right edge of the grid, same append-not-rebuild approach.
-export function addSheetColumn() {
-    if (!state.canEdit) return;
-    pushSheetUndoSnapshot();
-    const meta = ensureMeta();
-    const newColIndex = state.sheetCols;
-    const writable = !!state.canEdit;
-    const table = dom.sheetContainer.querySelector('.matrix-table');
-    if (!table) return;
+function referenceCol() {
+    return state.activeCellCoords.col !== null ? state.activeCellCoords.col : state.sheetCols - 1;
+}
 
-    const headerRow = table.querySelector('thead tr');
-    const th = document.createElement('th');
-    th.style.position = 'relative';
-    th.innerHTML = `${columnLabel(newColIndex)}<span data-col-resize="${newColIndex}" style="position:absolute; top:0; right:-3px; width:6px; height:100%; cursor:col-resize; z-index:2;"></span>`;
-    headerRow.appendChild(th);
-
-    table.querySelectorAll('tbody tr').forEach((tr, rowIdx) => {
-        const td = document.createElement('td');
-        td.id = `cell-${rowIdx}-${newColIndex}`;
-        td.contentEditable = String(writable);
-        td.dataset.row = String(rowIdx);
-        td.dataset.col = String(newColIndex);
-        tr.appendChild(td);
+// Rewrites every "row-col" cell key according to rowTransform/colTransform.
+// Passing null for a transform leaves that axis untouched. A transform
+// returning null for a given index means "drop this cell" (used when
+// deleting the row/column it's on).
+function reindexSheetCells(rowTransform, colTransform) {
+    const newData = {};
+    Object.keys(state.sheetData).forEach(key => {
+        if (key === '__meta') return;
+        const [r, c] = key.split('-').map(Number);
+        const newR = rowTransform ? rowTransform(r) : r;
+        const newC = colTransform ? colTransform(c) : c;
+        if (newR === null || newC === null) return;
+        newData[`${newR}-${newC}`] = state.sheetData[key];
     });
+    newData.__meta = state.sheetData.__meta;
+    state.sheetData = newData;
+}
 
+function reindexDimensionMap(dimObj, transform) {
+    const newDim = {};
+    Object.keys(dimObj || {}).forEach(k => {
+        const newIdx = transform(parseInt(k));
+        if (newIdx !== null) newDim[newIdx] = dimObj[k];
+    });
+    return newDim;
+}
+
+function clearSelectionAfterStructuralChange() {
+    state.selectedRange = { startRow: null, startCol: null, endRow: null, endCol: null };
+    state.activeCellCoords = { row: null, col: null };
+}
+
+// NOTE: merged-cell spans and formula cell references are not automatically
+// adjusted for an insertion/deletion that falls inside them -- a SUM(A1:A5)
+// or a merge spanning the affected row/column will keep its original
+// references rather than growing, shrinking, or shifting with the edit.
+
+export function insertSheetRow(position) {
+    if (!state.canEdit) return;
+    const atIndex = position === 'below' ? referenceRow() + 1 : referenceRow();
+    pushSheetUndoSnapshot();
+    reindexSheetCells((r) => (r >= atIndex ? r + 1 : r), null);
+    const meta = ensureMeta();
+    meta.rowHeights = reindexDimensionMap(meta.rowHeights, (r) => (r >= atIndex ? r + 1 : r));
+    state.sheetRows++;
+    meta.rows = state.sheetRows;
+    clearSelectionAfterStructuralChange();
+    buildMatrixGrid(state.sheetRows, state.sheetCols, state.canEdit);
+    saveActiveSheetStateToServer();
+}
+
+export function deleteSheetRow() {
+    if (!state.canEdit) return;
+    if (state.sheetRows <= 1) { alert("Can't delete the last remaining row."); return; }
+    const atIndex = referenceRow();
+    pushSheetUndoSnapshot();
+    reindexSheetCells((r) => {
+        if (r === atIndex) return null;
+        return r > atIndex ? r - 1 : r;
+    }, null);
+    const meta = ensureMeta();
+    meta.rowHeights = reindexDimensionMap(meta.rowHeights, (r) => {
+        if (r === atIndex) return null;
+        return r > atIndex ? r - 1 : r;
+    });
+    state.sheetRows--;
+    meta.rows = state.sheetRows;
+    clearSelectionAfterStructuralChange();
+    buildMatrixGrid(state.sheetRows, state.sheetCols, state.canEdit);
+    saveActiveSheetStateToServer();
+}
+
+export function insertSheetColumn(position) {
+    if (!state.canEdit) return;
+    const atIndex = position === 'right' ? referenceCol() + 1 : referenceCol();
+    pushSheetUndoSnapshot();
+    reindexSheetCells(null, (c) => (c >= atIndex ? c + 1 : c));
+    const meta = ensureMeta();
+    meta.colWidths = reindexDimensionMap(meta.colWidths, (c) => (c >= atIndex ? c + 1 : c));
     state.sheetCols++;
     meta.cols = state.sheetCols;
+    clearSelectionAfterStructuralChange();
+    buildMatrixGrid(state.sheetRows, state.sheetCols, state.canEdit);
     saveActiveSheetStateToServer();
-    renderMatrixState();
+}
+
+export function deleteSheetColumn() {
+    if (!state.canEdit) return;
+    if (state.sheetCols <= 1) { alert("Can't delete the last remaining column."); return; }
+    const atIndex = referenceCol();
+    pushSheetUndoSnapshot();
+    reindexSheetCells(null, (c) => {
+        if (c === atIndex) return null;
+        return c > atIndex ? c - 1 : c;
+    });
+    const meta = ensureMeta();
+    meta.colWidths = reindexDimensionMap(meta.colWidths, (c) => {
+        if (c === atIndex) return null;
+        return c > atIndex ? c - 1 : c;
+    });
+    state.sheetCols--;
+    meta.cols = state.sheetCols;
+    clearSelectionAfterStructuralChange();
+    buildMatrixGrid(state.sheetRows, state.sheetCols, state.canEdit);
+    saveActiveSheetStateToServer();
 }
 
 export function highlightSelectedRange() {
